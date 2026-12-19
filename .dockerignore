@@ -1,0 +1,13 @@
+.git
+.cache
+dist
+node_modules
+preview
+research
+tests
+test.js
+Bonk-75-US.*
+Bonk-Newton-*.csv
+Bonk-Newton-web.zip
+src/orchard.png
+*.md
