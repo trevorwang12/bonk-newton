@@ -107,7 +107,7 @@ summary::-webkit-details-marker{display:none}
 details[open] svg{transform:rotate(180deg)}
 footer{padding:26px 0;font-weight:700;gap:16px;flex-wrap:wrap}
 footer span{font-weight:400}
-.footer-links{gap:20px;font-size:14px;font-weight:600}
+.footer-links{gap:20px;font-size:14px;font-weight:600;flex-wrap:wrap}
 .footer-links a{text-decoration:none;color:#534937}
 .footer-links a:hover{color:#b93220;text-decoration:underline}
 .pill-link{display:inline-flex;align-items:center;font-weight:650;text-decoration:none}

@@ -99,7 +99,7 @@ ${fullUrl?`<meta property="og:url" content="${esc(fullUrl)}">`:''}
 ${extra}`
 }
 
-const footer=`<footer><span><strong>Bonk Newton</strong> <span>Made for curious minds.</span></span><nav class="footer-links" aria-label="Site info">${infoPages.map(([s,l])=>`<a href="${url(s)}">${esc(l)}</a>`).join('')}</nav></footer>`
+const footer=`<footer><span><strong>Bonk Newton</strong> <span>Made for curious minds.</span></span><nav class="footer-links" aria-label="Site info">${infoPages.map(([s,l])=>`<a href="${url(s)}">${esc(l)}</a>`).join('')}<a href="https://timerwithmusics.com/" rel="noopener">Timer with Music</a></nav></footer>`
 
 for(const [index,[slug,label,title,tag,description,topic='']] of allQuizPages.entries()){
  const mode=topic?0:index
