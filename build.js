@@ -41,7 +41,9 @@ const infoPages=[
 <h2>Review policy</h2>
 <p>We aim to keep explanations concise, factual and easy to verify. Every URL is checked for availability during review. Because scientific knowledge and public pages can change over time, links occasionally move or get revised—please double-check the linked reference before quoting a fact in formal work.</p>
 <p><a href="/">Back to the quiz →</a></p>`],
-['privacy','Privacy','Privacy Policy','No accounts, no ads and no tracking scripts.','Read how Bonk Newton stores your sound preference, daily challenge answer and active quiz session locally in your browser.',`
+['privacy','Privacy','Privacy Policy','No accounts, no ads and no cookies.','Read how Bonk Newton uses cookie-free Plausible Analytics and stores preferences locally in your browser.',`
+<h2>Analytics</h2>
+<p>Bonk Newton uses self-hosted Plausible Analytics to measure aggregate page views and referrers. It does not set cookies, collect personal data or track you across websites.</p>
 <h2>What stays on your device</h2>
 <p>Bonk Newton runs entirely in your browser with no user accounts or database. It stores only a few small items locally:</p>
 <ul class="info-list">
@@ -96,6 +98,7 @@ ${fullUrl?`<meta property="og:url" content="${esc(fullUrl)}">`:''}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/style.css?v=${cssHash}">
 <link rel="preload" href="/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script defer data-domain="bonknewton.com" src="https://plausibleonline.top/js/script.js"></script>
 ${extra}`
 }
 
