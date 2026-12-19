@@ -1,0 +1,19 @@
+export const sources = [
+  "https://science.nasa.gov/jupiter/facts/",
+  "https://science.nasa.gov/venus/facts/",
+  "https://science.nasa.gov/mars/facts/",
+  "https://science.nasa.gov/earth/facts/",
+  "https://science.nasa.gov/moon/facts/",
+  "https://science.nasa.gov/sun/facts/",
+  "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-gravity-grades-k-4/",
+  "https://www.grc.nasa.gov/www/k-12/airplane/newton.html",
+  "https://www.nobelprize.org/prizes/physics/1921/einstein/facts/",
+  "https://www.nobelprize.org/prizes/physics/1903/marie-curie/facts/",
+  "https://www.nobelprize.org/prizes/physics/1901/rontgen/facts/",
+  "https://www.nobelprize.org/prizes/medicine/1945/fleming/facts/",
+  "https://www.montereybayaquarium.org/animals/animals-a-to-z/giant-pacific-octopus",
+  "https://www.fisheries.noaa.gov/species/blue-whale",
+  "https://www.fisheries.noaa.gov/species/green-turtle",
+  "https://www.fisheries.noaa.gov/species/humpback-whale",
+  "https://www.fisheries.noaa.gov/species/killer-whale"
+]

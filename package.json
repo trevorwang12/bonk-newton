@@ -1,0 +1,1 @@
+{"name":"bonk-newton","private":true,"type":"module","scripts":{"dev":"node build.js --serve","build":"node build.js","preview":"node build.js --serve","test":"node --test test.js"}}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+.cache/
+research/
+Bonk-75-US.*
+Bonk-Newton-*.csv
+Bonk-Newton-web.zip
