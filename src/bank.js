@@ -1,3 +1,4 @@
+import {collectionBank} from './collection.js'
 import {extra} from "./questions.js"
 import {sources} from './sources.js'
 // The first choice is the answer. Presentation order is randomized in the quiz.
@@ -50,4 +51,4 @@ History:[
 [9,'What did Marie and Pierre Curie investigate for their 1903 prize?','Radiation|Sound waves|Magnetic poles|Gravity','The Curies’ work explored the radiation that Henri Becquerel had discovered.'],
 [8,'In which country was Albert Einstein born?','Germany|Switzerland|Austria|France','Einstein was born in Ulm, Germany, in 1879. He later studied in Switzerland.']
 ]}
-export const bank = Object.entries(topics).flatMap(([topic,list])=>list.map(([id,q,opts,why],i)=>({topic,id:topic.toLowerCase()+'-'+(i+1),q,opts:opts.split('|'),why,source:sources[id]}))).concat(extra)
+export const bank = Object.entries(topics).flatMap(([topic,list])=>list.map(([id,q,opts,why],i)=>({topic,id:topic.toLowerCase()+'-'+(i+1),q,opts:opts.split('|'),why,source:sources[id]}))).concat(extra,collectionBank)

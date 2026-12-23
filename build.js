@@ -30,16 +30,16 @@ const infoPages=[
 <h2>How it works</h2>
 <p>Bonk Newton turns a quick trivia break into a tiny gravity gag. Tap an answer to drop the apple. Five guesses make a round. Reveal or skip a question to keep exploring without scoring it. Every question comes with a short explanation and a source link you can open to read further.</p>
 <h2>What is inside</h2>
-<p>The quiz currently holds <strong>${bank.length} multiple-choice questions</strong> across four topics—Science, Space, Animals and History—with 75 questions in each topic. You can play mixed trivia, explore dedicated topic pages, grab a daily meeting icebreaker, or export 1080 × 1350 PNG scorecards and fact cards to share.</p>
+<p>The quiz currently holds <strong>${bank.length} multiple-choice questions</strong> across four topics—Science, Space, Animals and History—with ${bank.length/topics.length} questions in each topic. You can play mixed trivia, explore dedicated topic pages, grab a daily meeting icebreaker, or export 1080 × 1350 PNG scorecards and fact cards to share.</p>
 <h2>Illustration &amp; fonts</h2>
 <p>The Newton orchard illustration is AI-generated artwork edited for static web delivery. Open-source font licenses (Fraunces, DM Sans, Caveat) and Lucide icon licenses are bundled with the site.</p>
 <p><a href="/">Back to the quiz →</a></p>`],
-['sources','Sources','Editorial Sources','Every question in Bonk Newton links to a public reference page.','See the reference domains used across Bonk Newton’s 300 science, space, animal and history trivia questions.',`
+['sources','Sources','Editorial Sources','Every question in Bonk Newton links to a public reference page.','See the reference domains used across Bonk Newton’s 600 science, space, animal and history trivia questions.',`
 <h2>Source breakdown</h2>
 <p>All ${bank.length} questions include an HTTPS reference link next to the answer explanation. Current breakdown across primary and encyclopedia references:</p>
 <ul class="info-list">${sourceList}</ul>
 <h2>Review policy</h2>
-<p>We aim to keep explanations concise, factual and easy to verify. Every URL is checked for availability during review. Because scientific knowledge and public pages can change over time, links occasionally move or get revised—please double-check the linked reference before quoting a fact in formal work.</p>
+<p>We aim to keep explanations concise, factual and easy to verify. Each answer links to a reference for further reading. Because scientific knowledge and public pages can change over time, links occasionally move or get revised—please double-check the linked reference before quoting a fact in formal work.</p>
 <p><a href="/">Back to the quiz →</a></p>`],
 ['privacy','Privacy','Privacy Policy','No accounts, no ads and no cookies.','Read how Bonk Newton uses cookie-free Plausible Analytics and stores preferences locally in your browser.',`
 <h2>Analytics</h2>
@@ -47,7 +47,7 @@ const infoPages=[
 <h2>What stays on your device</h2>
 <p>Bonk Newton runs entirely in your browser with no user accounts or database. It stores only a few small items locally:</p>
 <ul class="info-list">
-<li><strong>localStorage:</strong> your sound on/off toggle, your last seen question per mode (to avoid immediate repeats) and your answer to today’s Daily Challenge.</li>
+<li><strong>localStorage:</strong> your sound on/off toggle, the last question per mode and up to 30 recent question IDs to reduce repeats and your answer to today’s Daily Challenge.</li>
 <li><strong>sessionStorage:</strong> your current tab’s score, streak, best streak, skips, reveals and five-question round progress so switching between topic pages keeps your session intact. Closing the tab clears it.</li>
 </ul>
 <h2>External links &amp; sharing</h2>
@@ -71,7 +71,7 @@ function emitJs(file){
  assetHashes[file]=hash(src)
  fs.writeFileSync('dist/'+file,src)
 }
-for(const file of ['sources.js','questions.js','topics.js','cards.js','bank.js','app.js'])emitJs(file)
+for(const file of ['sources.js','collection.js','questions.js','topics.js','cards.js','bank.js','app.js'])emitJs(file)
 
 function headTags(slug,pageTitle,description,extra=''){
  const ogImg=(site||'')+'/og.jpg'
@@ -109,7 +109,7 @@ for(const [index,[slug,label,title,tag,description,topic='']] of allQuizPages.en
  const mode=topic?0:index
  const noun=topics.find(t=>t.name===topic)?.noun
  const articles=topic?bank.filter(x=>x.topic===topic):topics.map(t=>bank.filter(x=>x.topic===t.name)[mode])
- const pageTitle=topic?'75 '+noun+' Facts and Trivia Questions With Answers':title+(mode===0?' – Free Questions & Answers':'')
+ const pageTitle=topic?articles.length+' '+noun+' Facts and Trivia Questions With Answers':title+(mode===0?' – Free Questions & Answers':'')
  const detail=x=>`<details id="fact-${esc(x.id)}"><summary>${esc(x.q)}${icon('ChevronDown')}</summary><p><strong>${esc(x.opts[0])}.</strong> ${esc(x.why)} <a href="${esc(x.source)}">Source ↗</a> · <a href="${url(slug)}?q=${esc(x.id)}">Try this ${mode?'fact':'question'}</a></p></details>`
  const directory=topics.filter(t=>t.name!==topic).map(t=>`<a href="/${t.slug}/">${esc(t.noun)} facts ${icon('ArrowUpRight')}</a>`).join('')
  const initialHeading=mode===2?bank[(today*31+1)%bank.length].q:mode===1?articles[0].why:(topic?articles[0]:bank[0]).q
@@ -150,10 +150,10 @@ for(const [index,[slug,label,title,tag,description,topic='']] of allQuizPages.en
 </section>
 <section class="below">
 <div class="directory">${directory}</div>
-<h2>${topic?'75 '+noun.toLowerCase()+' questions and answers':['Sample trivia questions and answers','A few favorite facts','Icebreakers for your next meeting'][mode]}</h2>
+<h2>${topic?articles.length+' '+noun.toLowerCase()+' questions and answers':['Sample trivia questions and answers','A few favorite facts','Icebreakers for your next meeting'][mode]}</h2>
 <p>${esc(description)}</p>
-${topic?'<div class="jump">'+[0,15,30,45,60].map(n=>`<a href="#set-${n}">${n+1}–${n+15}</a>`).join('')+'</div>':''}
-${articles.map((x,i)=>(topic&&i%15===0?`<h3 id="set-${i}">Questions ${i+1}–${i+15}</h3>`:'')+detail(x)).join('')}
+${topic?'<div class="jump">'+Array.from({length:Math.ceil(articles.length/15)},(_,i)=>i*15).map(n=>`<a href="#set-${n}">${n+1}–${Math.min(n+15,articles.length)}</a>`).join('')+'</div>':''}
+${articles.map((x,i)=>(topic&&i%15===0?`<h3 id="set-${i}">Questions ${i+1}–${Math.min(i+15,articles.length)}</h3>`:'')+detail(x)).join('')}
 ${topic?'<p><a href="#topics">Back to the quiz ↑</a></p>':''}
 </section>
 </main>${footer}

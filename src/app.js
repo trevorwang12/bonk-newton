@@ -11,7 +11,7 @@ const shuffle=a=>{
 }
 const today=Math.floor(Date.now()/86400000)
 const params=new URLSearchParams(location.search)
-const dailyKey='bonk-v2-'+today
+const dailyKey='bonk-v2-'+today+'-'+bank[(today*17)%bank.length].id
 function read(k){try{return localStorage.getItem(k)}catch{return null}}
 function write(k,v){try{localStorage.setItem(k,v)}catch{}}
 const sessionKey='bonk-session-v1'
@@ -66,8 +66,23 @@ const prompts={
  Science:'Which everyday mystery would you like a scientist to explain?',
  Animals:'Which animal would you love to see in the wild?'
 }
+// Avoid neighboring questions that share distractors. Keep every card in the deck.
+function deal(){
+ const avoid=new Set(roundGroups)
+ let candidate=-1
+ for(let i=remaining.length-1;i>=0;i--){
+  const x=remaining[i]
+  if(x!==item&&(!x.group||!avoid.has(x.group))){candidate=i;break}
+ }
+ return candidate<0?remaining.pop():remaining.splice(candidate,1)[0]
+}
+let roundGroups=[]
+const recentKey='bonk-recent'
+let recent=(read(recentKey)||'').split(',').filter(Boolean)
+
 function deck(){
  remaining=shuffle(bank.filter(x=>!topic||x.topic===topic))
+ remaining.sort((a,b)=>Number(recent.includes(b.id))-Number(recent.includes(a.id)))
  if(remaining.at(-1)===item)remaining.unshift(remaining.pop())
 }
 function start(first,isDaily=false){
@@ -75,11 +90,16 @@ function start(first,isDaily=false){
  resetImpact()
  daily=isDaily
  if(!daily&&round.length===roundSize){
-  round=[]
+  round=[];roundGroups=[]
   roundSkips=roundReveals=roundRun=roundBest=0
  }
  if(!remaining.length)deck()
- item=first||remaining.pop()
+ item=first||deal()
+ if(!daily){
+  recent=[...recent.filter(id=>id!==item.id).slice(-29),item.id]
+  write(recentKey,recent.join(','))
+ }
+ if(!daily&&item.group)roundGroups=[...roundGroups.slice(-4),item.group]
  if(first)remaining=remaining.filter(x=>x!==first)
  if(!daily){count++;writeSession()}
  if(!daily&&mode!==2)write(lastKey,item.id)
