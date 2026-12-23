@@ -14,7 +14,7 @@ const icon=name=>`<svg aria-hidden="true"><use href="/icons.svg#${name}"/></svg>
 const today=Math.floor(Date.now()/86400000)
 
 const pages=[
-['','Trivia Quiz','Random Trivia Generator','Pick a topic, take a guess, and drop the apple.','Play free multiple-choice trivia with instant answers, short explanations and sources. Try science, history, animals and space.'],
+['','Trivia Quiz','Random Trivia Generator','Tap an answer to drop the apple. Can you get 5 out of 5?','Play free multiple-choice trivia with instant answers, short explanations and sources. Try science, history, animals and space.'],
 ['random-fact-generator','Random Facts','Random Fact Generator','Drop an apple to discover something surprising.','Explore random science, animal, space and history facts. Each fact includes a source and a link to challenge a friend.'],
 ['fun-facts-for-work','For Work','Fun Facts for Work','Start a meeting with a fact and a question.','Find a daily meeting icebreaker with a short fact, a conversation starter and one-click copy.']
 ]
@@ -28,7 +28,7 @@ const sourceList=Object.entries(sourceCounts).sort((a,b)=>b[1]-a[1]).map(([host,
 const infoPages=[
 ['about','About','About Bonk Newton','A light-hearted trivia game built around one stubborn scientist and an apple tree.','Learn how Bonk Newton works, how questions are organized and how the site runs privately in your browser.',`
 <h2>How it works</h2>
-<p>Bonk Newton turns a quick trivia break into a tiny gravity gag. Pick a topic, choose an answer (or skip straight to the reveal), and drop the apple to check your guess. Every question comes with a short explanation and a source link you can open to read further.</p>
+<p>Bonk Newton turns a quick trivia break into a tiny gravity gag. Tap an answer to drop the apple. Five guesses make a round. Reveal or skip a question to keep exploring without scoring it. Every question comes with a short explanation and a source link you can open to read further.</p>
 <h2>What is inside</h2>
 <p>The quiz currently holds <strong>${bank.length} multiple-choice questions</strong> across four topics—Science, Space, Animals and History—with 75 questions in each topic. You can play mixed trivia, explore dedicated topic pages, grab a daily meeting icebreaker, or export 1080 × 1350 PNG scorecards and fact cards to share.</p>
 <h2>Illustration &amp; fonts</h2>
@@ -43,12 +43,12 @@ const infoPages=[
 <p><a href="/">Back to the quiz →</a></p>`],
 ['privacy','Privacy','Privacy Policy','No accounts, no ads and no cookies.','Read how Bonk Newton uses cookie-free Plausible Analytics and stores preferences locally in your browser.',`
 <h2>Analytics</h2>
-<p>Bonk Newton uses self-hosted Plausible Analytics to measure aggregate page views and referrers. It does not set cookies, collect personal data or track you across websites.</p>
+<p>Bonk Newton uses self-hosted Plausible Analytics to measure aggregate page views, referrers, quiz progress, answer reveals and requests for another fact. It does not set cookies, collect personal data or track you across websites.</p>
 <h2>What stays on your device</h2>
 <p>Bonk Newton runs entirely in your browser with no user accounts or database. It stores only a few small items locally:</p>
 <ul class="info-list">
 <li><strong>localStorage:</strong> your sound on/off toggle, your last seen question per mode (to avoid immediate repeats) and your answer to today’s Daily Challenge.</li>
-<li><strong>sessionStorage:</strong> your current tab’s score, streak, best streak, skips and reveals so switching between topic pages keeps your session intact. Closing the tab clears it.</li>
+<li><strong>sessionStorage:</strong> your current tab’s score, streak, best streak, skips, reveals and five-question round progress so switching between topic pages keeps your session intact. Closing the tab clears it.</li>
 </ul>
 <h2>External links &amp; sharing</h2>
 <p>Opening a source link takes you to an external site (such as NASA, NOAA, NobelPrize.org or Wikipedia) under that site’s own privacy policy. When you download or share a PNG scorecard or fact card, the image is generated on your device—nothing is uploaded to a server by Bonk Newton.</p>
@@ -98,7 +98,8 @@ ${fullUrl?`<meta property="og:url" content="${esc(fullUrl)}">`:''}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/style.css?v=${cssHash}">
 <link rel="preload" href="/fonts/fraunces-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script defer data-domain="bonknewton.com" src="https://plausibleonline.top/js/script.js"></script>
+<script>window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)}</script>
+<script async data-domain="bonknewton.com" src="https://plausibleonline.top/js/script.js"></script>
 ${extra}`
 }
 
@@ -122,7 +123,9 @@ for(const [index,[slug,label,title,tag,description,topic='']] of allQuizPages.en
   }))
  }]
  if(!slug)ldItems.push({'@context':'https://schema.org','@type':'WebSite',name:'Bonk Newton',...(site?{url:site+'/'}:{}),description})
- const extra=`<link rel="preload" href="/orchard.webp" as="image" type="image/webp" fetchpriority="high">\n${ldItems.map(jsonLd).join('\n')}`
+ const modules=Object.entries(assetHashes).map(([file,v])=>`<link rel="modulepreload" href="/${file}?v=${v}">`).join('\n')
+ const extra=`${modules}
+<link rel="preload" href="/orchard.webp" as="image" type="image/webp" fetchpriority="high">\n${ldItems.map(jsonLd).join('\n')}`
 
  const dir='dist/'+slug
  fs.mkdirSync(dir,{recursive:true})
@@ -143,7 +146,7 @@ for(const [index,[slug,label,title,tag,description,topic='']] of allQuizPages.en
 <div id="bonk" aria-hidden="true">BONK!</div>
 <div id="quip" role="status" aria-label="Newton" aria-atomic="true"></div>
 </div>
-<div class="panel"><div class="stats" id="stats"></div><div id="content" aria-live="polite"><h2>${esc(initialHeading)}</h2><noscript>Enable JavaScript to play, or read the examples below.</noscript></div><div class="actions" id="actions"></div><div id="cards"></div></div>
+<div class="panel"><div class="stats" id="stats"></div><div id="progress"></div><div id="content" aria-live="polite"><h2>${esc(initialHeading)}</h2><noscript>Enable JavaScript to play, or read the examples below.</noscript></div><div class="actions" id="actions"></div><div id="cards"></div></div>
 </section>
 <section class="below">
 <div class="directory">${directory}</div>
@@ -155,7 +158,7 @@ ${topic?'<p><a href="#topics">Back to the quiz ↑</a></p>':''}
 </section>
 </main>${footer}
 <dialog><button id="dismiss" aria-label="Close">${icon('X')}</button><div id="message"></div></dialog>
-<script type="module" src="/app.js?v=${assetHashes['app.js']}"></script></body></html>`)
+<script type="module" fetchpriority="high" src="/app.js?v=${assetHashes['app.js']}"></script></body></html>`)
 }
 
 for(const [slug,label,title,tag,description,body] of infoPages){

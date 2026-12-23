@@ -33,3 +33,13 @@ All browser tests use Python Playwright and Google Chrome.
 The original 40 questions live in `src/bank.js` (referencing `src/sources.js`) and the remaining 260 live in `src/questions.js`. Put the correct answer first, then three distractors. Keep lists append-only to preserve question links. Recheck daily rotation and test counts if the list changes. `build.js` emits HTML-escaped pages, Open Graph / Twitter metadata, `FAQPage` JSON-LD, content-hashed CSS/JS query parameters, and cleans `dist/` on every build. Audio preference, the most recent question per mode and the daily answer live in `localStorage`. Active quiz score, streak and counters persist across topic switches in `sessionStorage` and clear when the tab closes. The daily question changes at UTC midnight on the next page load.
 
 The illustration (`public/orchard.webp`, generated from `src/orchard.png`) is AI-generated artwork; `public/og.jpg` and `public/apple-touch-icon.png` are bundled for social previews and iOS bookmarks. Font and Lucide licenses ship in `public/fonts`.
+
+### Quiz engagement
+A round counts five guesses. Skips and reveals break the streak but don't consume a guess. The daily question is separate. The trophy shows the current round during normal play. The session scorecard covers the entire tab and the round card covers just the completed five guesses.
+
+Plausible custom event goals use these exact names:
+- First Answer and Second Answer (first two ordinary guesses per page load)
+- Round Complete and Play Another Round (fifth guess and explicit replay)
+- Daily Answer, Reveal Answer and Next Fact
+
+Compare unique visitors reaching each step for the same landing page and device segment after launch. A round can span pages. Avoid comparing bounce rates across the tracking change. Run python3 tests/round.py with the local server to verify events without sending test data.

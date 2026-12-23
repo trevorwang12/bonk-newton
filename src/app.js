@@ -1,5 +1,5 @@
 import {topics} from './topics.js'
-import {openCard} from './cards.js'
+import {openCard,titleFor} from './cards.js'
 import {bank} from './bank.js'
 const $=selector=>document.querySelector(selector)
 const mode=+document.body.dataset.mode, quiz=mode===0
@@ -20,9 +20,17 @@ function readSession(){
 }
 function writeSession(){
  if(!quiz)return
- try{sessionStorage.setItem(sessionKey,JSON.stringify({score,total,streak,best,skips,reveals,count}))}catch{}
+ try{sessionStorage.setItem(sessionKey,JSON.stringify({score,total,streak,best,skips,reveals,count,round,roundSkips,roundReveals,roundRun,roundBest}))}catch{}
 }
 const saved=quiz?readSession():null
+const roundSize=5
+let round=saved?.round??[]
+let roundSkips=saved?.roundSkips??0,roundReveals=saved?.roundReveals??0
+let roundRun=saved?.roundRun??0,roundBest=saved?.roundBest??0
+let answersHere=0
+function event(name){
+ try{window.plausible?.(name)}catch{/* Analytics must never interrupt play. */}
+}
 const initialTopic=document.body.dataset.topic||''
 const lastKey=initialTopic?'last-'+initialTopic.toLowerCase():quiz?'last':'last-'+mode
 let best=saved?.best??0,skips=saved?.skips??0,reveals=saved?.reveals??0
@@ -34,7 +42,7 @@ function popup(content){
  dialog.showModal()
 }
 $('#dismiss').onclick=()=>dialog.close()
-$('#help').onclick=()=>popup(`<h2>How to play</h2><p>Choose a topic and pick an answer. Drop the apple to check your guess. A correct guess earns a point and adds to your streak.</p><p>Reveal without guessing to learn the answer, or skip. Either ends your streak. Use 1–4 to choose and Enter to drop when no button is focused.</p><p>Prefer reading? Try <a href="/random-fact-generator/">Random Facts</a>. The daily challenge resets at midnight UTC.</p>`)
+$('#help').onclick=()=>popup(`<h2>How to play</h2><p>Tap any answer to drop the apple. Five guesses make a round. A correct guess earns a point and adds to your streak.</p><p>Reveal without guessing to learn the answer, or skip. Either ends your streak. Use 1–4 to answer, or Enter to reveal or advance when no button is focused.</p><p>Prefer reading? Try <a href="/random-fact-generator/">Random Facts</a>. The daily challenge resets at midnight UTC.</p>`)
 function soundLabel(){
  $('#sound').innerHTML=icon(sound?'Volume2':'VolumeX')
  $('#sound').ariaLabel=sound?'Mute sound':'Enable sound'
@@ -43,12 +51,14 @@ soundLabel()
 $('#sound').onclick=()=>{sound=!sound;write('sound',sound?'on':'off');soundLabel();tone(530)}
 function tone(freq){
  if(!sound||!window.AudioContext)return
+ try{
  ctx??=new AudioContext()
  if(ctx.state==='suspended')ctx.resume()
  const o=ctx.createOscillator(),g=ctx.createGain(),now=ctx.currentTime
  o.type='sine';o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(freq*.52,now+.14)
  g.gain.setValueAtTime(.17,now);g.gain.exponentialRampToValueAtTime(.001,now+.2)
  o.connect(g).connect(ctx.destination);o.start();o.stop(now+.21)
+ }catch{sound=false;soundLabel()}
 }
 const prompts={
  Space:'If you could visit one place in space for an hour, where would you go?',
@@ -64,6 +74,10 @@ function start(first,isDaily=false){
  if(busy)return
  resetImpact()
  daily=isDaily
+ if(!daily&&round.length===roundSize){
+  round=[]
+  roundSkips=roundReveals=roundRun=roundBest=0
+ }
  if(!remaining.length)deck()
  item=first||remaining.pop()
  if(first)remaining=remaining.filter(x=>x!==first)
@@ -78,44 +92,62 @@ function start(first,isDaily=false){
  $('#note').firstChild.nodeValue=shown||!quiz?'Next one!':'Drop me!'
  draw()
 }
+function finished(){return quiz&&!daily&&round.length===roundSize}
+function roundStats(){
+ return {score:round.filter(Boolean).length,total:round.length,best:roundBest,skips:roundSkips,reveals:roundReveals}
+}
 function draw(){
  const correct=opts.indexOf(item.opts[0]),won=pick===correct
- const name=daily?'Daily challenge':quiz?'Question '+String(count).padStart(2,'0'):mode===2?'Meeting starter':'Fact '+String(count).padStart(2,'0')
- $('#stats').innerHTML=`<strong>${name}</strong>`+(quiz?`<span title="Correct answers">${icon('Trophy')}${score}/${total}</span><span title="Streak">${icon('Flame')}${streak}</span>`:`<span>${item.topic}</span>`)
+ const n=Math.min(roundSize,round.length+Number(!shown||pick===null))
+ const name=daily?'Daily challenge':quiz?(finished()?'Round complete':item.topic+' · '+n+' of 5'):mode===2?'Meeting starter':'Fact '+String(count).padStart(2,'0')
+ $('#progress').innerHTML=quiz&&!daily?Array.from({length:roundSize},(_,i)=>`<i class="${i<round.length?round[i]?'good':'miss':i===round.length?'current':''}"></i>`).join(''):''
+ $('#stats').innerHTML=`<strong>${name}</strong>`+(quiz?`<span title="Correct answers">${icon('Trophy')}${daily?score:roundStats().score}/${daily?total:round.length}</span><span title="Streak">${icon('Flame')}${streak}</span>`:`<span>${item.topic}</span>`)
  const source=`<a href="${item.source}" target="_blank" rel="noopener">Source ${icon('ArrowUpRight')}</a>`
  const title=quiz||mode===2?item.q:item.why
  $('#content').innerHTML=`<h2>${title}</h2>`+(quiz?`<div class="answers">${opts.map((o,i)=>`<button data-i="${i}" aria-pressed="${pick===i}" ${shown?'disabled':''} class="${shown&&i===correct?'right':pick===i?shown?'wrong':'picked':''}"><b>${shown&&i===correct?icon('Check'):shown&&pick===i?icon('X'):'ABCD'[i]}</b>${o}</button>`).join('')}</div>`:
  `<p class="explain">${mode===2?'<b>'+item.opts[0]+'.</b> '+item.why+'<br><br><b>Ask the room</b> '+prompts[item.topic]:item.q+' <b>'+item.opts[0]+'.</b>'} ${source}</p>`)+
- (shown?`<div class="explain"><b>${won?'Correct!':pick===null?'Answer: '+item.opts[0]+'.':'Not quite!'}</b> ${item.why} ${source}</div>`:'')
- $('#cards').innerHTML=(quiz?'<button id="report">'+icon('Trophy')+'Scorecard</button>':'')+
+ (shown?`<div class="explain"><b>${won?'Correct!':pick===null?'Answer: '+item.opts[0]+'.':'It’s '+item.opts[0]+'.'}</b> ${item.why} ${source}</div>`:'')
+ if(finished()){
+  const result=roundStats()
+  const [rank,remark]=titleFor(result)
+  $('#content').insertAdjacentHTML('beforeend',`<div class="result"><strong>${result.score}/5 · ${rank}</strong><div>“${remark}”</div></div>`)
+ }
+ $('#cards').innerHTML=(quiz?'<button id="report">'+icon('Trophy')+(finished()?'Round card':'Scorecard')+'</button>':'')+
  (shown||!quiz?'<button id="picture">'+icon('ArrowDownToLine')+'Fact card</button>':'')
- if(quiz&&shown&&total>0&&total%10===0&&pick!==null)$('#report').classList.add('milestone')
+ if(finished())$('#report').classList.add('milestone')
  const next=!quiz||shown
- const text=next?(daily?'Back to quiz':quiz?'Next question':'Next fact'):pick===null?'Reveal answer':'Drop the apple'
+ const text=next?(daily?'Back to quiz':finished()?'Play again':quiz?'Next question':'Next fact'):pick===null?'Reveal answer':'Drop the apple'
+ $('#actions').classList.toggle('guessing',!next)
  $('#actions').innerHTML=`<button id="primary">${next?'':icon('ArrowDown')}${text}${next?icon('ArrowRight'):''}</button>`+
  (next?`<button id="share" title="${mode===2?'Copy icebreaker':'Share'}" aria-label="${mode===2?'Copy icebreaker':'Share'}">${icon(mode===2?'Copy':'Share2')}${mode===2?'Copy':'Share'}</button>`:daily?'':`<button id="skip">${icon('SkipForward')}Skip</button>`)
 }
 $('#cards').onclick=e=>{
  if(busy)return
  const button=e.target.closest('button')
- if(button)openCard(dialog,{score,total,best,skips,reveals},button.id==='picture'?item:null)
+ if(button)openCard(dialog,finished()?roundStats():{score,total,best,skips,reveals},button.id==='picture'?item:null)
 }
 function select(i){
  if(!quiz||busy||shown)return
- pick=pick===i?null:i
+ pick=i
  document.querySelectorAll('.answers button').forEach((b,j)=>{
   b.classList.toggle('picked',j===pick);b.setAttribute('aria-pressed',j===pick)
  })
- $('#primary').innerHTML=icon('ArrowDown')+(pick===null?'Reveal answer':'Drop the apple')
+ drop()
 }
 $('#content').onclick=e=>{let b=e.target.closest('[data-i]');if(b)select(+b.dataset.i)}
 function clearLink(){history.replaceState({},'',location.pathname)}
 function next(){
  if(busy)return
  if(daily){clearLink();start();return}
- if(quiz&&!shown){streak=0;skips++;writeSession()}
+ if(finished())event('Play Another Round')
+ if(!quiz)event('Next Fact')
+ if(quiz&&!shown){streak=0;skips++;roundRun=0;roundSkips++;writeSession()}
  clearLink();start()
- if($('.panel').getBoundingClientRect().top<0)$('.panel').scrollIntoView({block:'start'})
+ const panel=$('.panel').getBoundingClientRect()
+ if(panel.top<0){
+  const play=$('.play').getBoundingClientRect()
+  window.scrollBy(0,Math.max(play.top-10,panel.bottom-innerHeight+12))
+ }
 }
 const scene=$('.scene')
 const lines={
@@ -173,8 +205,23 @@ function drop(){
   }else{
    shown=true
    const won=opts[pick]===item.opts[0]
-   if(pick!==null)total++
-   else reveals++
+   if(pick!==null){
+    total++
+    if(daily)event('Daily Answer')
+    else{
+     round.push(won)
+     roundRun=won?roundRun+1:0
+     roundBest=Math.max(roundRun,roundBest)
+     answersHere++
+     if(answersHere===1)event('First Answer')
+     if(answersHere===2)event('Second Answer')
+     if(finished())event('Round Complete')
+    }
+   }else{
+    reveals++
+    if(!daily){roundReveals++;roundRun=0}
+    event('Reveal Answer')
+   }
    if(won){score++;streak++}else streak=0
    best=Math.max(best,streak)
    writeSession()
@@ -187,8 +234,9 @@ function drop(){
   // Keep the punchline visible on shorter screens when the explanation expands.
   const bubble=$('#quip').getBoundingClientRect()
   const bottom=$('#actions').getBoundingClientRect().bottom
-  const shift=Math.min(bottom-innerHeight+14,bubble.top-12)
-  if(shift>0||bubble.top<0)window.scrollBy({top:shift,behavior:ms?'smooth':'instant'})
+  const upper=finished()?$('#content').getBoundingClientRect().top:bubble.top
+  const shift=Math.min(bottom-innerHeight+14,upper-12)
+  if(shift>0||upper<0)window.scrollBy({top:shift,behavior:ms?'smooth':'instant'})
  }
  if(ms)setTimeout(land,ms)
  else land()
@@ -235,14 +283,13 @@ function challenge(){
 }
 $('#daily').onclick=challenge
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+ if(dialog.open||busy||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
  if(/^[1-4]$/.test(e.key))select(+e.key-1)
  if(e.key==='Enter'){
   const onOption=e.target.closest?.('.answers button')
   if(onOption){
    e.preventDefault()
-   if(pick===+onOption.dataset.i)drop()
-   else select(+onOption.dataset.i)
+   select(+onOption.dataset.i)
   }else if(e.target===document.body)drop()
  }
 })

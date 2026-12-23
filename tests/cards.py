@@ -4,13 +4,13 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(channel='chrome')
     p=b.new_page(reduced_motion='reduce',viewport=dict(width=390,height=844))
     p.set_default_timeout(5500)
+    p.route('https://plausibleonline.top/**',lambda r:r.abort())
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     url='http://127.0.0.1:4173/'
     p.goto(url+'space-facts/?q=space-1',wait_until='networkidle')
     assert p.locator('details').count()==75
     p.click('button:has-text("Jupiter")')
-    p.click('#primary')
     p.click('#primary')
     p.click('#skip')
     p.click('#primary')

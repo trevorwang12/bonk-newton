@@ -168,3 +168,45 @@ dialog:has(.poster) h2{text-align:center;font-size:25px}
 .card-actions [hidden]{display:none}
 dialog small{display:block;text-align:center;font-size:13px;color:#655b47;margin-top:8px}
 @media(max-width:560px){.directory a{font-size:14px;padding:8px 10px}.card-actions button,.card-actions a{font-size:14px;padding:10px}#cards{margin-top:14px}#cards button{min-height:34px}.answers button{overflow-wrap:anywhere}}
+
+/* Five guesses per round. The main action before the reveal is an answer. */
+#progress:not(:empty){display:flex;gap:6px;margin:14px 0 0}
+#progress i{height:6px;flex:1;border-radius:3px;background:#e7e2d6}
+#progress .current{background:#efc257}
+#progress .good{background:#478550}
+#progress .miss{background:#e45239}
+.result{border:1.5px solid;border-radius:12px;text-align:center;padding:12px;background:#fff0bf;margin-top:16px}
+.result strong{font:700 23px var(--serif);letter-spacing:-.6px}
+.result div{font:600 22px/1.1 Caveat;margin-top:6px}
+.answers button:not(:disabled){box-shadow:0 2px var(--ink)}
+.answers button:not(:disabled) b{border-color:var(--ink);background:#ffe6a0}
+.answers button.picked b{background:var(--ink);color:white}
+.actions.guessing{justify-content:space-between;gap:8px;border-top:1px solid #d9d5c9;padding-top:10px}
+.guessing #primary,.guessing #skip{background:none;border:0;box-shadow:none;flex:none;min-height:40px;font-size:15px;color:#544d40}
+.guessing #primary svg{width:17px}
+.guessing #primary:hover,.guessing #skip:hover{color:#b92b1a}
+.guessing+#cards{display:none}
+@media(max-width:560px){
+ #progress:not(:empty){margin:10px 0 0}
+ .heading p{font-size:13px}
+ .stats{gap:9px}
+ .stats strong{letter-spacing:1px}
+ .guessing #primary,.guessing #skip{font-size:14px}
+ .actions.guessing{padding-top:4px}
+ .play{margin-bottom:30px}
+ .scene{width:min(42vw,18svh)}
+ .result strong{font-size:20px}
+ .result div{font-size:19px}
+ .explain{margin-top:14px}
+}
+@media(max-width:560px) and (max-height:700px){
+ .heading{padding-top:10px}
+ .heading p{margin:4px auto 9px}
+ .scene{width:15svh}
+ .play{margin-top:9px}
+ .panel{padding:12px}
+}
+@media(max-width:560px){
+ body[data-mode="0"][data-topic=""] h1{font-size:min(7.85vw,40px)}
+ #apple:after{inset:-14px}
+}
